@@ -4,6 +4,11 @@ from database import engine, get_db, Base
 from models import Company, Experiences
 import bcrypt
 from models import Company, Experiences, Users
+import jwt
+from datetime import datetime, timedelta, timezone
+
+SECRET_KEY = "change-this-to-a-long-random-string"
+ALGORITHM = "HS256"
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI()
@@ -82,3 +87,16 @@ def register(email: str, password: str, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(u)
     return {"id": u.id, "email": u.email}
+
+
+@app.post("/Login")
+def login(email: str, password: str, db: Session = Depends(get_db)):
+    user = db.query(Users).filter(Users.email == email).first()
+    if user is None or not bcrypt.checkpw(password.encode(), user.hashed_password.encode()):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    payload = {
+        "sub": str(user.id),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=12),
+    }
+    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return {"access_token": token}
