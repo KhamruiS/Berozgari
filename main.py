@@ -52,3 +52,16 @@ def approve_experience(experience_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(e)
     return e
+
+
+@app.put("/Admin/Reject/{experience_id}")
+def reject_experience(experience_id: int, db: Session = Depends(get_db)):
+    e = db.query(Experiences).filter(Experiences.id == experience_id).first()
+    if e is None:
+        raise HTTPException(status_code=404, detail="Experience not found")
+    e.status = "Rejected"
+    db.commit()
+    db.refresh(e)
+    return e
+
+    

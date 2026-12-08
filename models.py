@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, Boolean
 from database import Base
 
 class Company(Base):
@@ -19,3 +19,10 @@ class Experiences(Base):
     questions = Column(Text)
     tips = Column(Text)
     status = Column(String, default="Pending")
+
+class Users(Base):
+     __tablename__ = "Users"
+     id = Column(Integer, primary_key=True)
+     email = Column(String, unique=True, nullable=False)
+     hashed_password = Column(String, nullable=False)
+     is_admin = Column(Boolean, default=False)
