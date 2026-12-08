@@ -2,6 +2,8 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import engine, get_db, Base
 from models import Company, Experiences
+import bcrypt
+from models import Company, Experiences, Users
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI()
@@ -65,3 +67,18 @@ def reject_experience(experience_id: int, db: Session = Depends(get_db)):
     return e
 
     
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+@app.post("/Register")
+def register(email: str, password: str, db: Session = Depends(get_db)):
+    existing = db.query(Users).filter(Users.email == email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already taken")
+    u = Users(email=email, hashed_password=hash_password(password))
+    db.add(u)
+    db.commit()
+    db.refresh(u)
+    return {"id": u.id, "email": u.email}
